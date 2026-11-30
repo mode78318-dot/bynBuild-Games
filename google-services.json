@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "316649579560",
+    "project_id": "amore1",
+    "storage_bucket": "amore1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:316649579560:android:d24475bf1ddaffd750411d",
+        "android_client_info": {
+          "package_name": "com.sobh.games"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBThi2VVAAtbkcNtG0q3zaPa1M1fntEvjg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

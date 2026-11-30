@@ -1,0 +1,66 @@
+name: build-apk
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform
+        run: |
+          cp -r lib /tmp/lib_bak
+          cp pubspec.yaml /tmp/pubspec_bak
+          flutter create --platforms=android --project-name games --org com.sobh .
+          rm -rf test
+          rm -rf lib && cp -r /tmp/lib_bak lib
+          cp /tmp/pubspec_bak pubspec.yaml
+          cp google-services.json android/app/google-services.json
+
+      - name: Patch Android config
+        run: |
+          python3 - <<'PY'
+          import re
+          m = 'android/app/src/main/AndroidManifest.xml'
+          s = open(m, encoding='utf8').read()
+          s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          s = re.sub(r'android:label="[^"]*"', 'android:label="ألعابنا"', s, count=1)
+          open(m, 'w', encoding='utf8').write(s)
+
+          st = 'android/settings.gradle'
+          t = open(st, encoding='utf8').read()
+          t = t.replace('id "com.android.application" version', 'id "com.google.gms.google-services" version "4.3.15" apply false\n    id "com.android.application" version', 1)
+          open(st, 'w', encoding='utf8').write(t)
+
+          g = 'android/app/build.gradle'
+          t = open(g, encoding='utf8').read()
+          t = t.replace('id "kotlin-android"', 'id "kotlin-android"\n    id "com.google.gms.google-services"', 1)
+          t = re.sub(r'minSdk(Version)?\s*=?\s*flutter\.minSdkVersion', 'minSdk = 23', t, count=1)
+          t = re.sub(r'signingConfig\s*=?\s*signingConfigs\.debug',
+                     lambda mm: mm.group(0) + '\n            minifyEnabled false\n            shrinkResources false',
+                     t, count=1)
+          open(g, 'w', encoding='utf8').write(t)
+          PY
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: games-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
